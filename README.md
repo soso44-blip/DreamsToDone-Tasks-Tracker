@@ -1,61 +1,63 @@
-# 🧠 ADHD Task Tracker — DreamsToDone
+# ADHD Task Tracker — GitHub Pages update
 
-A gamified, browser-based task tracker designed for ADHD brains.  
-No app required. Works on any device. Offline-ready.
+Updated 18 December 2026. This update makes the **energy level filter optional**:
+the app now opens showing every task, and filtering is something you switch on
+and off rather than a mode you are always inside.
 
----
+## What to upload
 
-## Files included
+Drop these four files into your repository, replacing the existing ones:
 
-| File | Description |
-|------|-------------|
-| `tracker-product-dark.html` | Dark mode — with sample starter tasks |
-| `tracker-product-light.html` | Light mode — with sample starter tasks |
-| `tracker-empty-dark.html` | Dark mode — blank canvas, no pre-filled tasks |
-| `tracker-empty-light.html` | Light mode — blank canvas, no pre-filled tasks |
+| File | What it is |
+|---|---|
+| `tracker-empty-light.html` | the app, light edition |
+| `tracker-empty-dark.html` | the app, dark edition |
+| `sw-tracker-light.js` | service worker for the light edition |
+| `sw-tracker-dark.js` | service worker for the dark edition |
 
----
+**`icon-512.png` has not changed** — leave the one already in the repository.
+Both editions share it, and both manifests are embedded inside the HTML, so
+there is no separate manifest file to upload.
 
-## How to use
+Keep the file names exactly as they are. Each HTML file registers its own
+service worker by name, and each manifest points at its own `start_url`, so a
+rename breaks "Add to Home Screen" for people who already installed it.
 
-**Option 1 — Open directly in your browser**  
-Download any `.html` file and open it in Chrome, Firefox, or Safari.  
-Your data is saved automatically in the browser.
+## Why both service worker files must go up too
 
-**Option 2 — Add to your phone home screen (recommended)**  
-1. Open the file in your mobile browser  
-2. Tap the Share button (iOS) or Menu → Add to Home Screen (Android)  
-3. It installs like an app with the custom icon  
+The service workers carry a cache name, currently:
 
-**Option 3 — Host on GitHub Pages**  
-1. Fork or upload this repository to GitHub  
-2. Go to Settings → Pages → set source to `main` branch  
-3. Your tracker is live at `https://yourusername.github.io/repo-name/`  
+```
+adhd-tracker-light-2026-12-18
+adhd-tracker-dark-2026-12-18
+```
 
----
+Phones that installed the app keep serving whatever they stored until that name
+changes. Upload the HTML on its own and some people will keep seeing the old
+version; upload both and everyone gets the update on their next open.
 
-## Features
+## Next time you change the app
 
-- ⚡ Energy mode filtering (Survival / Focus / Deep Work)
-- 🎯 Priority system with auto-sorting
-- ⚔️ Daily Quest with 3× XP
-- 🎁 Mystery bonus every 10th completion
-- 💎 Prestige system beyond Level 10
-- 🏅 8 Mastery Titles to unlock
-- 📊 14-day activity chart
-- 🔄 Recurring tasks (daily / weekly / bi-weekly / monthly)
-- 📅 Calendar view with task timeline
-- 💾 Backup & restore your data
-- 🌱 → 👑 Streak evolution emoji
+Open each service worker and edit one line:
 
----
+```js
+var CACHE = 'adhd-tracker-light-2026-12-18';
+                                 ^^^^^^^^^^ change this
+```
 
-## Backup your data
+Any new text works — today's date is easiest to keep track of. Then upload the
+changed HTML **and** the changed service worker together.
 
-Your tasks are stored in your browser's local storage.  
-Before switching devices or clearing your browser cache:  
-→ Open the **Progress** tab → tap **Save backup**
+## How updates and offline behave
 
----
+- The page is fetched from the network first, so an updated app reaches people
+  who already installed it as soon as they open it with a connection.
+- The newest version they have loaded is stored, so the app still opens with no
+  connection at all.
+- The icon is served from storage; it never changes.
 
-Made with 💜 by [DreamsToDone](https://www.etsy.com/shop/DreamsToDone)
+## After uploading
+
+GitHub Pages can take a minute or two to publish. To confirm it worked, open
+the live page, pull down to refresh, and check that no energy level is
+selected when the app opens.

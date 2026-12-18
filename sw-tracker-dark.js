@@ -1,7 +1,71 @@
-/* DreamsToDone — ADHD Task Tracker (dark) service worker */
-const CACHE = 'tracker-dark-v1';
-const SHELL = 'tracker-empty-dark.html';
-const ASSETS = [SHELL, 'icon-512.png', 'icon-192.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(ASSETS.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-self.addEventListener('fetch', e => { if (e.request.method !== 'GET') return; e.respondWith(caches.match(e.request).then(hit => hit || fetch(e.request).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => { try { c.put(e.request, copy); } catch (_) {} }); return res; }).catch(() => caches.match(SHELL)))); });
+/* ADHD Task Tracker - service worker (dark edition)
+ *
+ * IMPORTANT: change CACHE every time you upload a new version of the app,
+ * otherwise phones that already installed it may keep serving the old one.
+ * Any new text works - a date is easiest.
+ */
+var CACHE = 'adhd-tracker-dark-2026-12-18';
+var SHELL = ['./tracker-empty-dark.html', './icon-512.png'];
+
+self.addEventListener('install', function (e) {
+  self.skipWaiting();                       // the new version takes over straight away
+  e.waitUntil(
+    caches.open(CACHE).then(function (c) {
+      // one missing file must never break the install
+      return Promise.all(SHELL.map(function (u) {
+        return c.add(u).catch(function () {});
+      }));
+    })
+  );
+});
+
+self.addEventListener('activate', function (e) {
+  e.waitUntil(
+    caches.keys().then(function (keys) {
+      return Promise.all(keys.map(function (k) {
+        return k === CACHE ? null : caches.delete(k);   // drop older versions
+      }));
+    }).then(function () { return self.clients.claim(); })
+  );
+});
+
+self.addEventListener('fetch', function (e) {
+  var req = e.request;
+  if (req.method !== 'GET') return;
+  if (new URL(req.url).origin !== self.location.origin) return;
+
+  var wantsPage = req.mode === 'navigate' ||
+                  (req.headers.get('accept') || '').indexOf('text/html') > -1;
+
+  if (wantsPage) {
+    // Network first, so an updated app always reaches people who installed it.
+    // Falls back to the stored copy when they are offline.
+    // NOTE: fetch() refuses a navigation Request, so we refetch by URL.
+    // Passing the Request itself makes every load fall back to the old copy.
+    e.respondWith(
+      fetch(req.url, { cache: 'no-store' }).then(function (res) {
+        if (res && res.ok) {
+          var copy = res.clone();
+          caches.open(CACHE).then(function (c) { c.put('./tracker-empty-dark.html', copy); });
+        }
+        return res;
+      }).catch(function () {
+        return caches.match('./tracker-empty-dark.html').then(function (hit) {
+          return hit || caches.match(req);
+        });
+      })
+    );
+    return;
+  }
+
+  // Everything else (the icon) never changes: serve it from the cache.
+  e.respondWith(
+    caches.match(req).then(function (hit) {
+      return hit || fetch(req).then(function (res) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+        return res;
+      }).catch(function () { return hit; });
+    })
+  );
+});
